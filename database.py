@@ -20,6 +20,7 @@ class Shop(Base):
     id = Column(Integer, primary_key=True, index=True)
     shop_domain = Column(String(255), unique=True, index=True)
     access_token = Column(String(255))
+    storefront_access_token = Column(String(255))  # Nuevo campo para Storefront API
     installed_at = Column(DateTime, default=datetime.utcnow)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -66,7 +67,7 @@ def init_db():
     Base.metadata.create_all(bind=engine)
 
 # Función para guardar una tienda
-def save_shop(db: SessionLocal, shop_domain: str, access_token: str):
+def save_shop(db, shop_domain: str, access_token: str):
     shop = Shop(
         shop_domain=shop_domain,
         access_token=access_token,
@@ -79,11 +80,11 @@ def save_shop(db: SessionLocal, shop_domain: str, access_token: str):
     return shop
 
 # Función para obtener una tienda
-def get_shop(db: SessionLocal, shop_domain: str):
+def get_shop(db, shop_domain: str):
     return db.query(Shop).filter(Shop.shop_domain == shop_domain).first()
 
 # Función para actualizar una tienda
-def update_shop(db: SessionLocal, shop_domain: str, access_token: str):
+def update_shop(db, shop_domain: str, access_token: str):
     shop = get_shop(db, shop_domain)
     if shop:
         shop.access_token = access_token
@@ -94,7 +95,7 @@ def update_shop(db: SessionLocal, shop_domain: str, access_token: str):
     return shop
 
 # Función para desactivar una tienda
-def deactivate_shop(db: SessionLocal, shop_domain: str):
+def deactivate_shop(db, shop_domain: str):
     shop = get_shop(db, shop_domain)
     if shop:
         shop.is_active = False
@@ -104,7 +105,7 @@ def deactivate_shop(db: SessionLocal, shop_domain: str):
     return shop
 
 # Función para crear una sesión de chat
-def create_chat_session(db: SessionLocal, shop_id: int, session_id: str):
+def create_chat_session(db, shop_id: int, session_id: str):
     session = ChatSession(
         shop_id=shop_id,
         session_id=session_id,
@@ -118,7 +119,7 @@ def create_chat_session(db: SessionLocal, shop_id: int, session_id: str):
     return session
 
 # Función para guardar un mensaje de chat
-def save_chat_message(db: SessionLocal, session_id: str, message: str, is_bot: bool = False):
+def save_chat_message(db, session_id: str, message: str, is_bot: bool = False):
     chat_message = ChatMessage(
         session_id=session_id,
         message=message,
@@ -131,7 +132,7 @@ def save_chat_message(db: SessionLocal, session_id: str, message: str, is_bot: b
     return chat_message
 
 # Función para obtener el historial de chat
-def get_chat_history(db: SessionLocal, session_id: str, limit: int = 10):
+def get_chat_history(db, session_id: str, limit: int = 10):
     return db.query(ChatMessage)\
         .filter(ChatMessage.session_id == session_id)\
         .order_by(ChatMessage.created_at.desc())\
