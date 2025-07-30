@@ -2,6 +2,7 @@ from typing import List, Dict, Any
 from lib.graphql.shopify_graphql import make_graphql_request
 from lib.graphql.queries.product_queries import PRODUCT_FIELDS_FRAGMENT, GET_PRODUCTS_QUERY, GET_PRODUCT_BY_ID_QUERY, SEARCH_PRODUCTS_QUERY
 
+
 class ProductService:
     def __init__(self):
         pass

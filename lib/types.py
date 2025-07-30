@@ -17,24 +17,22 @@ class ProductResponse(BaseModel):
     description: str
     price: str
 
-""" class ChatResponse(BaseModel):
-    reply: str
-    type: Optional[Literal[
-        "Products_List",
-        "Products_Detail",
-        "Order_Detail",
-        "Order_List"
-    ]] = None
-    data: list[ProductResponse] | ProductResponse | None = None
- """
-
 class ChatResponse(BaseModel):
     reply: str
-    type: str | None = None
-    data: list[ProductResponse] | ProductResponse | Any | None = None
+    type: Optional[Literal[
+        "Products"
+    ]] = None
+    data: list[ProductResponse] | None = None
+ 
 
+""" class ChatResponse(BaseModel):
+    reply: str
+    type: str | None = None
+    data: list[ProductResponse] | None = None
+ """
 
 parser = PydanticOutputParser(pydantic_object=ChatResponse)
+format_instructions = parser.get_format_instructions()
 
 class CartLineItem(TypedDict):
     merchandiseId: str

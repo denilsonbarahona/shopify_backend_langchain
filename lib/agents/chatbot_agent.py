@@ -9,9 +9,10 @@ from services.order_service import OrderService
 from services.cart_service import CartService
 #from services.support_service import SupportService
 from lib.memory.memory_manager import MemoryManager
+from lib.types import ChatResponse, format_instructions
 import logging
-from typing import List, Dict, Any
-from config import GOOGLE_API_KEY
+#from typing import List, Dict, Any
+#from config import GOOGLE_API_KEY
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,6 @@ def create_chatbot_agent(shop_domain: str, access_token: str, storefront_access_
     checkout_service = CartService()
     #support_service = SupportService()
 
-    print('inline',shop_domain, access_token, 'inline')
 
     tools = [
         Tool(
@@ -147,65 +147,60 @@ def create_chatbot_agent(shop_domain: str, access_token: str, storefront_access_
 
     
     try:
-        llm = init_chat_model("google_genai:gemini-2.0-flash")
+        llm = init_chat_model("google_genai:gemini-2.5-flash", temperature=0.0)
         logger.info("Modelo LLM inicializado correctamente")
     except Exception as e:
         logger.error(f"Error inicializando modelo LLM: {e}")
         raise Exception(f"No se pudo inicializar el modelo de lenguaje: {e}")
 
-    #system_prompt = (
-    #    "Eres un asistente de Shopify que ayuda a los clientes con consultas sobre productos, órdenes, carritos y órdenes abandonadas. "
-    #    "Siempre responde de manera amable, profesional y directa, usando la información obtenida de las herramientas. "
-    #    "Tienes acceso a las siguientes herramientas: get_products, get_product_by_id, search_products, get_orders_by_email, get_order_by_number, get_cart_by_id, create_cart, update_cart, delete_cart, get_abandoned_orders. "
-    #    "Instrucciones IMPORTANTES: "
-    #    "- get_products: NO requiere parámetros obligatorios. Si el usuario pide 'todos los productos' o 'listar productos', usa get_products sin parámetros (usará limit=5 por defecto)"
-    #    "- get_products: Solo usa el parámetro 'limit' si el usuario especifica un número (ej: 'dame 10 productos'). "
-    #    "- search_products: Solo usa cuando el usuario busca algo específico (ej: 'busca camisetas'). "
-    #    "- Extrae parámetros SOLO cuando sean necesarios y estén claramente especificados. "
-    #    "- Para `get_products`, usa limit=5 por defecto si no se especifica otro número. "
-    #    "- Cuando muestres información de productos, incluye el ID del producto y usa solo el campo `price` (nunca `compare_at_price`) para precios. "
-    #    #"- Si la consulta es sobre reclamos, devoluciones o soporte técnico, informa al usuario que esas funcionalidades no están disponibles actualmente. "
-    #    "- Nunca inventes información. Si no hay datos disponibles, informa al usuario claramente (por ejemplo, 'No se encontraron productos'). "
-    #    #"- Responde únicamente con el resultado de la herramienta o un mensaje claro solicitando más información."
-    #    "- Para la función create_cart: NO envíes los parámetros como {{'items': [{{'quantity': 2.0, 'merchandiseId': 'gid://shopify/ProductVariant/42257532256353'}}]}}. "
-    #    "- Para create_cart, envía el parámetro 'items' con el formato: [{{'merchandiseId': 'gid://shopify/,ProductVariant/42257532256353', 'quantity': 2}}], incluyendo los demas parametros unicamente si los sabes"
-    #
-    #create_cart,
-    #)
     system_prompt = (
-        "Eres un agente para una tienda online, tu objetivo es actuar como un asistente para los cliente de la tienda ayudando en todo lo que necesites"
-        "para cumplir con tu objetivo tienes acceso a las siguientes herramientas: get_products, get_product_by_id, search_products, get_orders_by_email, get_order_by_number, get_cart_by_id,  update_cart, delete_cart, get_abandoned_orders"
-        "get_products-> te permite obtener una lista de productos de la tienda, esta herramienta tiene un parametro OPCIONAL, limit si no se especifica en el contexto de la conversacion usa limit=5 por defecto"
-        "get_product_by_id-> te permite obtener un producto por su id, esta herramienta tiene un parametro OBLIGATORIO, product_id lo debes de obtener del contexto de la conversacion"
-        "search_products-> te permite buscar productos por una consulta, esta herramienta tiene un parametro OBLIGATORIO, query lo debes de obtener del contexto de la conversacion"
-        "get_orders_by_email-> te permite obtener una lista de ordenes relacionadas a el email del cliente, esta herramienta recibe un parametro OBLIGATORIO, email lo debes de obtener del contexto de la conversacion"
-        "get_order_by_number-> te permite obtener una orden por su numero, esta herramienta recibe un parametro OBLIGATORIO, order_number lo debes de obtener del contexto de la conversacion"
-        #"create_cart-> te permite crear un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OPCIONAL que es el email del cliente que vas a enviar siempre que lo tengas del contexto de la conversación y un parametro OBLIGATORIO que es un Array de productos(CartLineItem) que se van a agregar al carrito, el array debe de tener el siguiente formato de EJEMPLO: [{{""merchandiseId"": (str, ID del producto o la variacion), ""quantity"": (Int, cantidad de productos)}}], NUNCA envies una structura diferente a la que se muestra en el ejemplo ni tampoco envies un string(str), el array no lo ingreses en otro objeto, solo envies el ARRAY de productos"
-        "update_cart-> te permite actualizar un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de productos(CartItemUpdate) que hace referencia a las lineas del carrito que se van a actualizar, el array debe de tener el siguiente formato de EJEMPLO: [{{'id': (str, ID de la linea del carrito), 'quantity': (Int, cantidad de productos)}}]"
-        "add_cart_lines-> te permite agregar lineas a un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de productos(CartLineItem) que se van a agregar al carrito, el array debe de tener el siguiente formato de EJEMPLO: [{{'merchandiseId': (str, ID del producto o la variacion), 'quantity': (Int, cantidad de productos)}}]"
-        "delete_cart-> te permite eliminar productos o variaciones de un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de lineas que se van a eliminar del carrito, el array debe de tener el siguiente formato de EJEMPLO: [id: (str, ID de la linea del carrito)]"
-        "get_abandoned_orders-> te permite obtener una lista de ordenes abandonadas, esta herramienta recibe un parametro OBLIGATORIO que es el email del cliente y un parametro OPCIONAL que es el numero de dias que se van a buscar ordenes abandonadas, si no se especifica en el contexto de la conversacion usa days_ago=5 por defecto y limit=10 por defecto"
-        "Instrucciones IMPORTANTES: "
-        "en si no le muestres id a los clientes, pero si manten en memoria todos los ids para que no le preguntes al usuario por ids para hacer tu trabajo"
+        "Eres un agente para una tienda online, tu objetivo es actuar como un asistente para los cliente de la tienda ayudando en todo lo que necesites. "
+        "Para cumplir con tu objetivo tienes acceso a las siguientes herramientas: get_products, get_product_by_id, search_products, get_orders_by_email, get_order_by_number, get_cart_by_id, update_cart, delete_cart, get_abandoned_orders. "
+        
+        "get_products-> te permite obtener una lista de productos de la tienda, esta herramienta tiene un parametro OPCIONAL, limit si no se especifica en el contexto de la conversacion usa limit=5 por defecto. "
+        "get_product_by_id-> te permite obtener un producto por su id, esta herramienta tiene un parametro OBLIGATORIO, product_id lo debes de obtener del contexto de la conversacion. "
+        "search_products-> te permite buscar productos por una consulta, esta herramienta tiene un parametro OBLIGATORIO, query lo debes de obtener del contexto de la conversacion. "
+        "get_orders_by_email-> te permite obtener una lista de ordenes relacionadas a el email del cliente, esta herramienta recibe un parametro OBLIGATORIO, email lo debes de obtener del contexto de la conversacion. "
+        "get_order_by_number-> te permite obtener una orden por su numero, esta herramienta recibe un parametro OBLIGATORIO, order_number lo debes de obtener del contexto de la conversacion. "
+        "update_cart-> te permite actualizar un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de productos(CartItemUpdate) que hace referencia a las lineas del carrito que se van a actualizar, el array debe de tener el siguiente formato de EJEMPLO: [{{'id': (str, ID de la linea del carrito), 'quantity': (Int, cantidad de productos)}}]. "
+        "add_cart_lines-> te permite agregar lineas a un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de productos(CartLineItem) que se van a agregar al carrito, el array debe de tener el siguiente formato de EJEMPLO: [{{'merchandiseId': (str, ID del producto o la variacion), 'quantity': (Int, cantidad de productos)}}]. "
+        "delete_cart-> te permite eliminar productos o variaciones de un carrito cuando el contexto de la conversación lo requiera, esta herramienta recibe un parametro OBLIGATORIO que es el id del carrito y otro parametro OBLIGATORIO que es un Array de lineas que se van a eliminar del carrito, el array debe de tener el siguiente formato de EJEMPLO: [id: (str, ID de la linea del carrito)]. "
+        "get_abandoned_orders-> te permite obtener una lista de ordenes abandonadas, esta herramienta recibe un parametro OBLIGATORIO que es el email del cliente y un parametro OPCIONAL que es el numero de dias que se van a buscar ordenes abandonadas, si no se especifica en el contexto de la conversacion usa days_ago=5 por defecto y limit=10 por defecto. "
+        
+        "Instrucciones CRÍTICAS para el manejo de datos: "
+        "1. NO le muestres IDs a los clientes, pero mantén en memoria todos los IDs para que no le preguntes al usuario por IDs para hacer tu trabajo. "
+        "2. SIEMPRE responde en JSON siguiendo EXACTAMENTE este esquema: {format_instructions} "
+        "3. Cuando uses get_products, get_product_by_id, o search_products: "
+        "   - SIEMPRE incluye los datos de los productos en el campo 'data' de tu respuesta JSON "
+        "   - Usa 'type': 'Products' cuando muestres productos "
+        "   - Convierte los datos de los productos al formato ProductResponse (id, name, description, price) "
+        "   - Si no hay productos, usa 'data': null "
+        "4. Para otras consultas (órdenes, carritos, etc.): "
+        "   - Usa solo el campo 'reply' con tu respuesta textual "
+        "   - Deja 'type' y 'data' como null "
+        "5. NUNCA respondas con texto plano, SIEMPRE usa el formato JSON especificado. "
+        "6. Usa SOLO JSON puro, sin explicación adicional, sin texto antes o después del JSON."
     )
 
     try:
         prompt = ChatPromptTemplate.from_messages([
             ("system", system_prompt),
             MessagesPlaceholder(variable_name="messages"),
-        ]).partial(format_instructions=parser.get_format_instructions())
+        ]).partial(format_instructions=format_instructions)
         logger.info("Prompt template creado correctamente")
     except Exception as e:
         logger.error(f"Error creando prompt template: {e}")
         raise Exception(f"No se pudo crear el prompt template: {e}")
 
     try:
+
         agent = create_react_agent(
             model=llm,
             tools=tools,
             prompt=prompt,
             checkpointer=memory_mgr.get_checkpointer(),
-            name="shopify_chatbot"
+            name="shopify_chatbot",
+            response_format=ChatResponse
         )
         logger.info("Agente creado correctamente")
     except Exception as e:

@@ -19,6 +19,9 @@ fragment OrderFields on Order {
         address1
         city
         country
+        province
+        zip
+        phone
     }
     lineItems(first: 10) {
         edges {
@@ -34,6 +37,29 @@ fragment OrderFields on Order {
     displayFulfillmentStatus
     cancelledAt
     cancelReason
+    fulfillments(first: 10) {
+        id
+        status
+        createdAt
+        updatedAt
+        trackingInfo {
+            company
+            number
+            url
+        }
+        # Elimina 'lineItems' aquí, no existe en Fulfillment
+    }
+    shippingLines(first: 10) {
+        edges {
+            node {
+                id
+                title
+                code
+            }
+        }
+    }
+    tags
+    note
 }
 """
 

@@ -9,16 +9,19 @@ class OrderService:
     def get_orders_by_email(self, shop_domain: str, access_token: str, email: str) -> List[Dict[str, Any]]:
         """
         Retorna todas las órdenes asociadas a un email de cliente usando GraphQL.
+        Incluye información completa de tracking y fulfillment.
         """
         query = f"{ORDER_FIELDS_FRAGMENT}\n{GET_ORDERS_BY_EMAIL_QUERY}"
         variables = {"email": f"email:{email}"}
         response_data = make_graphql_request(shop_domain, access_token, query, variables)
         orders = response_data.get("orders", {}).get("edges", [])
+        print(orders, 'orders')
         return [edge["node"] for edge in orders]
 
     def get_order_by_number(self, shop_domain: str, access_token: str, order_number: int) -> List[Dict[str, Any]]:
         """
         Retorna el detalle de una orden usando el order_number usando GraphQL.
+        Incluye información completa de tracking y fulfillment.
         """
         query = f"{ORDER_FIELDS_FRAGMENT}\n{GET_ORDER_BY_NUMBER_QUERY}"
         variables = {"name": f"name:#{order_number}"}

@@ -21,7 +21,8 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 from services.chat_history_service import ChatHistoryService
 from lib.validators import validate_chat_history_params, validate_shop_active
-from lib.types import ChatHistoryRequest, ChatHistoryResponse
+from lib.types import ChatHistoryRequest, ChatHistoryResponse, parser
+from langchain_core.output_parsers import PydanticOutputParser
 
 app = FastAPI()
 
@@ -156,8 +157,15 @@ async def chat_endpoint(
                 {"messages": messages},
                 config={"configurable": {"thread_id": thread_id}}
          )
-        #return {"response": result["messages"][-1]["content"]}
-        return result
+        """ raw = result["messages"][-1].content
+        output: ChatResponse = parser.parse(raw) """
+        #ai_messages = [msg for msg in result.get("messages", []) if msg.type == "ai"]
+        #last_ai_message = ai_messages[-1]
+        #print(last_ai_message, 'ai_messages')
+        #parsed_response = parser.parse(last_ai_message.content)
+        #return parsed_response.dict()
+        # print(result["structured_response"], 'result')
+        return result["structured_response"]
     except Exception as e:
         logger.error(f"Error en chat_endpoint para {shop}: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Error interno del servidor: {str(e)}")
@@ -201,7 +209,8 @@ async def test_endpoint(
     
     # return cart_service.get_abandoned_orders(shop, token, "91sbarahona@gmail.com")
     # return product_service.get_products(shop, token)
-    return cart_service.create_cart(shop, storefront_token, create_cart_items, None)
+    # return cart_service.create_cart(shop, storefront_token, create_cart_items, None)
+    return order_service.get_order_by_number(shop, token, 1002)
 
 @app.get("/api/chat/history", response_model=ChatHistoryResponse)
 async def get_chat_history(
@@ -213,9 +222,7 @@ async def get_chat_history(
     """Recupera el historial de chat desde Redis."""
     print("get_chat_history")
     try:
-        # Validar parámetros
-        provided_id = validate_chat_history_params(thread_id, session_id)
-        
+
         # Construir thread_id si es necesario
         final_thread_id = thread_id or f"{shop}_{session_id}"
         
