@@ -157,14 +157,7 @@ async def chat_endpoint(
                 {"messages": messages},
                 config={"configurable": {"thread_id": thread_id}}
          )
-        """ raw = result["messages"][-1].content
-        output: ChatResponse = parser.parse(raw) """
-        #ai_messages = [msg for msg in result.get("messages", []) if msg.type == "ai"]
-        #last_ai_message = ai_messages[-1]
-        #print(last_ai_message, 'ai_messages')
-        #parsed_response = parser.parse(last_ai_message.content)
-        #return parsed_response.dict()
-        # print(result["structured_response"], 'result')
+
         return result["structured_response"]
     except Exception as e:
         logger.error(f"Error en chat_endpoint para {shop}: {str(e)}", exc_info=True)

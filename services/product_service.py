@@ -1,6 +1,7 @@
 from typing import List, Dict, Any
 from lib.graphql.shopify_graphql import make_graphql_request
 from lib.graphql.queries.product_queries import PRODUCT_FIELDS_FRAGMENT, GET_PRODUCTS_QUERY, GET_PRODUCT_BY_ID_QUERY, SEARCH_PRODUCTS_QUERY
+from lib.utils import add_extra_product_info
 
 
 class ProductService:
@@ -19,7 +20,7 @@ class ProductService:
         variables = {"limit": actual_limit}
         response_data = make_graphql_request(shop_domain, access_token, query, variables)
         products = response_data.get("products", {}).get("edges", [])
-        return [edge["node"] for edge in products]
+        return [add_extra_product_info(edge["node"]) for edge in products]
 
     def get_product_by_id(self, shop_domain: str, access_token: str, product_id: int) -> Dict[str, Any]:
         """
@@ -29,7 +30,7 @@ class ProductService:
         variables = {"id": f"gid://shopify/Product/{product_id}"}
         response_data = make_graphql_request(shop_domain, access_token, query, variables)
         product = response_data.get("product", {})
-        return product if product else {}
+        return add_extra_product_info(product) if product else {}
 
     def search_products(self, shop_domain: str, access_token: str, query: str, limit: int = 5) -> List[Dict[str, Any]]:
         """
@@ -40,4 +41,4 @@ class ProductService:
         variables = {"query": query, "limit": limit}
         response_data = make_graphql_request(shop_domain, access_token, query_str, variables)
         products = response_data.get("products", {}).get("edges", [])
-        return [edge["node"] for edge in products]
+        return [add_extra_product_info(edge["node"]) for edge in products]

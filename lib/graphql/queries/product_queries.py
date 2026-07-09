@@ -8,7 +8,14 @@ fragment ProductFields on Product {
     vendor
     totalInventory
     tags
-    priceRange {
+    onlineStoreUrl
+    onlineStorePreviewUrl
+    hasOnlyDefaultVariant
+    compareAtPriceRange {
+        minVariantCompareAtPrice { amount currencyCode }
+        maxVariantCompareAtPrice { amount currencyCode }
+    }
+    priceRangeV2 {
         minVariantPrice {
             amount
             currencyCode

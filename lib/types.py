@@ -15,7 +15,12 @@ class ProductResponse(BaseModel):
     id: int
     name: str
     description: str
-    price: str
+    price: float
+    compareAtPrice: float
+    productUrl: str
+    discount_percentage: float
+    currencyCode: str
+    images: List[str]
 
 class ChatResponse(BaseModel):
     reply: str
@@ -24,12 +29,6 @@ class ChatResponse(BaseModel):
     ]] = None
     data: list[ProductResponse] | None = None
  
-
-""" class ChatResponse(BaseModel):
-    reply: str
-    type: str | None = None
-    data: list[ProductResponse] | None = None
- """
 
 parser = PydanticOutputParser(pydantic_object=ChatResponse)
 format_instructions = parser.get_format_instructions()
